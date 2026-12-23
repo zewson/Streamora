@@ -1,0 +1,9 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "streamora-popup-player",
+  "main": "popup-player.js",
+  "compatibility_date": "2026-12-22",
+  "vars": {
+    "TARGET": "https://play.jewsonpro.workers.dev"
+  }
+}

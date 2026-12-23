@@ -1,0 +1,13 @@
+{
+  "name": "streamora",
+  "private": true,
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "dev:popup": "wrangler dev -c wrangler.popup.jsonc",
+    "deploy:popup": "wrangler deploy -c wrangler.popup.jsonc"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}
