@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#08090d">
+<title>Streamora — Movies & Shows</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="headers">
+  <header class="topbar">
+    <a class="brand" href="#home">STREAMORA</a>
+    <button class="nav live-link" data-view="live" title="Live TV channels"><span class="live-dot" aria-hidden="true"></span>Live TV</button>
+    <nav>
+      <button class="nav active" data-view="home">Home</button>
+      <button class="nav" data-view="movies">Movies</button>
+      <button class="nav" data-view="tv">TV Shows</button>
+      <button class="nav" data-view="anime">Anime</button>
+      <button class="nav" data-view="watchlist">My List</button>
+    </nav>
+    <div class="tools">
+      <form id="searchForm" role="search">
+        <input id="search" placeholder="Search titles..." autocomplete="off" aria-label="Search titles">
+        <button type="submit" aria-label="Search">⌕</button>
+      </form>
+      <button class="avatar" title="Profile">G</button>
+    </div>
+  </header>
+</div>
+<main id="app">
+  <section class="hero" id="hero">
+    <div class="hero-shade"></div>
+    <div class="hero-copy">
+      <span class="eyebrow" id="heroEyebrow">NETOUT ORIGINALS</span>
+      <h1 id="heroTitle">Discover something extraordinary.</h1>
+      <p id="heroText">Movies, series and stories worth staying in for.</p>
+      <div class="hero-actions">
+        <button class="primary" id="heroPlay">▶ &nbsp; Play</button>
+        <button class="secondary" id="heroInfo">ⓘ &nbsp; More Info</button>
+      </div>
+    </div>
+    <div class="hero-dots" id="heroDots"></div>
+  </section>
+  <section class="content">
+    <div class="section-head">
+      <div><span class="eyebrow">YOUR NEXT FAVORITE</span><h2 id="pageTitle">Trending this week</h2></div>
+      <div class="filters">
+        <select id="genre"><option value="">All genres</option></select>
+        <select id="sort">
+          <option value="popularity.desc">Popular</option>
+          <option value="vote_average.desc">Top rated</option>
+          <option value="primary_release_date.desc">Latest</option>
+        </select>
+      </div>
+    </div>
+    <div id="liveSearchBar" class="live-search hidden">
+      <span class="live-search-icon" aria-hidden="true">⌕</span>
+      <input id="liveSearch" type="search" placeholder="Search live channels..." autocomplete="off" aria-label="Search live channels">
+      <button id="liveSearchClear" type="button" aria-label="Clear channel search" class="hidden">✕</button>
+    </div>
+    <div class="home-rows" id="homeRows"></div>
+    <div class="grid" id="grid"><div class="loading">Loading titles…</div></div>
+    <div id="autoLoad" class="auto-load" aria-hidden="true"><span class="spinner"></span> Loading more…</div>
+  </section>
+</main>
+<section id="detail" class="detail hidden">
+  <button class="close" id="closeDetail">✕</button>
+  <div id="detailBackdrop" class="detail-backdrop"></div>
+  <div class="detail-body">
+    <span class="eyebrow" id="detailType">FEATURED</span>
+    <h1 id="detailTitle"></h1>
+    <div class="meta" id="detailMeta"></div>
+    <p id="detailOverview"></p>
+    <div class="hero-actions">
+      <button class="primary" id="detailPlay">▶ Watch now</button>
+      <button class="secondary" id="detailSave">＋ My List</button>
+    </div>
+  </div>
+</section>
+<!-- Player runs in a sandboxed iframe. No allow-popups / allow-top-navigation:
+     no player button can open a popup tab or move this page. -->
+<div id="playerModal" class="player-modal player-host hidden" role="dialog" aria-modal="true" aria-label="Video player">
+  <iframe id="playerFrame" class="player-embed" title="Streamora video player" src="player.html" sandbox="allow-scripts allow-same-origin allow-presentation" allow="autoplay; fullscreen" allowfullscreen referrerpolicy="no-referrer"></iframe>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
