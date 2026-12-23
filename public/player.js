@@ -1,16 +1,17 @@
-/* Streamora own player. Runs inside a sandboxed iframe (player.html).
-   The iframe sandbox has no allow-popups and no allow-top-navigation, so no
-   player button, stream error or script can open a popup tab or move the
-   parent page. Fullscreen and close go through the parent page. */
+/* Streamora player. Runs inside a sandboxed iframe (player.html).
+   Live TV plays in the own <video> element through the Worker proxy.
+   Movies and TV episodes play in an embedded provider player (same resolver
+   as the Streamora starter app), because the provider CDNs block Cloudflare
+   Worker requests. */
 'use strict';
 const API_PRIMARY='https://db.hls.lol/3',API_FALLBACK='https://api.cinewave.qzz.io/api/tmdb';
-const SOURCE_ORDER=['orion','kisskh','hls'];
-const SOURCE_LABELS={orion:'Orion server',kisskh:'KissKH server',hls:'HLS index'};
+const STREAM_API='https://raw.githubusercontent.com/Watchout2025/api/refs/heads/main/';
+const EXTRA_SERVERS=['orion','bigbang','kisskh'];
 const $=s=>document.querySelector(s);
 const playerModal=$('#playerModal'),videoEl=$('#ownVideo'),playerMsg=$('#playerMessage'),seekBar=$('#seekBar');
-let hls=null,idleTimer=null,failTimer=null,playCtx=null,triedSources=new Set(),activeSource=null,playToken=0,seeking=false,serverUnreachable=false;
+const stage=$('.nf-stage'),bottomBar=$('.nf-bottom');
+let hls=null,idleTimer=null,playCtx=null,activeSource=null,playToken=0,seeking=false,embedFrame=null,activeTv=null;
 
-/* Defence in depth: the sandbox already blocks popups and top navigation. */
 window.open=()=>null;
 document.addEventListener('click',e=>{
   const a=e.target&&e.target.closest?e.target.closest('a[href]'):null;
@@ -49,31 +50,106 @@ function wakePlayer(){
 playerModal.addEventListener('mousemove',wakePlayer);
 playerModal.addEventListener('touchstart',wakePlayer,{passive:true});
 
-/* --- Source lookup: the backend resolves the source, tests that it really
-   plays, and returns a proxied URL that the own player can load. --- */
-async function lookupSource(srv,ctx){
-  try{
-    const p=new URLSearchParams({srv,kind:ctx.kind,id:ctx.id});
-    if(ctx.kind==='tv'){p.set('s',ctx.season);p.set('e',ctx.episode)}
-    const r=await fetch(`/api/source?${p}`,{cache:'no-store'});
-    if(!r.ok)throw Error('HTTP '+r.status);
-    const d=await r.json();
-    if(d&&d.ok&&d.url)return {key:srv,label:SOURCE_LABELS[srv]||d.label||srv,url:d.url,hls:d.hls};
-  }catch(e){serverUnreachable=true;console.info('Source unavailable:',srv,e?.message||e)}
-  return null;
+/* --- Provider resolver (same logic as the Streamora starter app) --- */
+function safeEmbed(url){try{const u=new URL(url);if(!['https:','http:'].includes(u.protocol))throw Error('Invalid protocol');return u.href}catch{return null}}
+async function readText(url){const r=await fetch(url,{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);return (await r.text()).trim()}
+async function readJson(url){const r=await fetch(url,{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);return r.json()}
+async function hasExtraStream(type,id,season,episode){
+  const checks=EXTRA_SERVERS.map(async srv=>{
+    try{
+      let key;
+      if(type==='movie')key=await readText(`${STREAM_API}${srv}/movie/${id}`);
+      else{const d=await readJson(`${STREAM_API}${srv}/tv/${id}/S${season}.json?t=${Date.now()}`);key=String(d?.[episode]||'').trim()}
+      return key&&!key.includes('#')&&/^https?:/i.test(key)?srv:null;
+    }catch{return null}
+  });
+  const results=await Promise.all(checks);
+  return results.find(Boolean)||null;
 }
-/* Returns the first source that has a playable stream and was not tried yet. */
-async function nextSource(ctx,tried){
-  for(const srv of SOURCE_ORDER){
-    if(tried.has(srv))continue;
-    tried.add(srv);
-    const res=await lookupSource(srv,ctx);
-    if(res)return res;
-  }
-  return null;
+async function resolveMovieStream(id){
+  try{
+    const key=await readText(`${STREAM_API}hls/movie/${id}`);
+    if(key){
+      if(/\.(mp4|m3u8)(\?|$)|modiplay|\/play\/|\/hls3\//i.test(key))return `https://vidout.pages.dev/movie/${id}`;
+      if(/^https?:\/\//i.test(key)&&!key.toLowerCase().endsWith('.txt'))return safeEmbed(key);
+      if(!key.includes('.')&&!/^https?:/i.test(key))return `https://watchouteng.rpmvid.com/#${encodeURIComponent(key)}&api=all`;
+    }
+  }catch(e){console.info('Primary movie index unavailable',e)}
+  const extra=await hasExtraStream('movie',id);
+  if(extra)return `https://vidout.pages.dev/movie/${id}`;
+  return `https://embed.vidrift.net/embed/movie/${id}?exit=1`;
+}
+async function resolveEpisodeStream(id,season,episode){
+  try{
+    const d=await readJson(`${STREAM_API}hls/tv/${id}/S${season}.json?t=${Date.now()}`);
+    const key=String(d?.[episode]||'').trim();
+    if(key){
+      if(key.toLowerCase().includes('kisskh.megaplay'))return safeEmbed(key.split('?')[0]+'?color=E50914&autoplay=true');
+      if(/\.(mp4|m3u8)(\?|$)|\/hls3?\/|\/play/i.test(key)&&!key.toLowerCase().includes('bigf.imostatic'))return `https://vidout.pages.dev/tv/${id}/S${season}/E${episode}`;
+      if(/^https?:\/\//i.test(key)&&!key.toLowerCase().includes('bigf.imostatic'))return safeEmbed(key);
+      if(!key.includes('.')&&!/^https?:/i.test(key))return `https://watchouteng.rpmvid.com/#${encodeURIComponent(key)}&api=all`;
+    }
+  }catch(e){console.info('Primary episode index unavailable',e)}
+  const extra=await hasExtraStream('tv',id,season,episode);
+  if(extra)return `https://vidout.pages.dev/tv/${id}/S${season}/E${episode}`;
+  return `https://embed.vidrift.net/embed/tv/${id}/${season}/${episode}?exit=1`;
 }
 
-/* --- Playback --- */
+/* --- Embedded player (movies and TV episodes) --- */
+function mountEmbed(url){
+  const src=safeEmbed(url);
+  if(!src){
+    setPlayerMessage('The source returned an invalid playback address.');
+    setPlayerStatus('Could not load source');
+    return;
+  }
+  destroyPlayback();
+  videoEl.style.display='none';
+  bottomBar.style.display='none';
+  if(!embedFrame){
+    embedFrame=document.createElement('iframe');
+    embedFrame.className='own-video';
+    embedFrame.title='Video player';
+    embedFrame.setAttribute('allow','autoplay; fullscreen; encrypted-media; picture-in-picture');
+    embedFrame.allowFullscreen=true;
+    embedFrame.referrerPolicy='strict-origin-when-cross-origin';
+    embedFrame.style.border='0';
+    embedFrame.addEventListener('load',()=>{
+      if(embedFrame.src==='about:blank')return;
+      setPlayerMessage(null);
+      setPlayerStatus('Player loaded from the source.');
+    });
+    stage.insertBefore(embedFrame,videoEl);
+  }
+  embedFrame.style.display='block';
+  setPlayerMessage('Loading player…');
+  setPlayerStatus('Opening the source player…');
+  embedFrame.src=src;
+  $('#tryNextSource').classList.remove('hidden');
+  wakePlayer();
+}
+async function startEmbed(){
+  if(!playCtx)return;
+  const token=++playToken;
+  setPlayerMessage('Finding a playable source…');
+  setPlayerStatus('Checking configured sources…');
+  $('#tryNextSource').classList.add('hidden');
+  let url=null;
+  try{
+    url=playCtx.kind==='movie'
+      ?await resolveMovieStream(playCtx.id)
+      :await resolveEpisodeStream(playCtx.id,playCtx.season,playCtx.episode);
+  }catch(e){url=null}
+  if(token!==playToken)return;
+  if(!url){
+    setPlayerMessage('No playable source was found for this title. Please try again later.');
+    setPlayerStatus('All configured sources failed');
+    return;
+  }
+  mountEmbed(url);
+}
+
+/* --- Own video playback (Live TV) --- */
 function destroyPlayback(){
   if(hls){try{hls.destroy()}catch{}hls=null}
   try{videoEl.pause()}catch{}
@@ -92,17 +168,7 @@ function handleSourceFail(res,reason){
     $('#tryNextSource').classList.add('hidden');
     setPlayerMessage('This channel is not playing right now. Please try another channel.');
     setPlayerStatus('Live channel failed: the stream did not load.');
-    return;
   }
-  console.info('Source failed:',res.key,reason||'');
-  activeSource=null;
-  if(hls){try{hls.destroy()}catch{}hls=null}
-  videoEl.removeAttribute('src');try{videoEl.load()}catch{}
-  setPlayerStatus(`The ${res.label} failed. Trying the next source…`);
-  setPlayerMessage('This source failed. Trying the next source…');
-  const token=playToken;
-  clearTimeout(failTimer);
-  failTimer=setTimeout(()=>{if(token===playToken)loadNextSource()},400);
 }
 function mountSource(res){
   activeSource=res;
@@ -122,55 +188,27 @@ function mountSource(res){
     videoEl.src=url;videoEl.play().catch(()=>{});
   }else fail('HLS is not supported in this browser');
 }
-async function loadNextSource(){
-  if(!playCtx)return;
-  const token=++playToken;
-  clearTimeout(failTimer);
-  $('#tryNextSource').classList.add('hidden');
-  setPlayerStatus('Checking configured sources…');
-  setPlayerMessage('Finding a playable source…');
-  activeSource=null;
-  serverUnreachable=false;
-  destroyPlayback();
-  let res=null;
-  try{res=await nextSource(playCtx,triedSources)}catch(e){res=null}
-  if(token!==playToken)return;
-  if(!res){
-    if(serverUnreachable){
-      setPlayerMessage('Could not reach the stream server. Check your connection, then press Try again.');
-      setPlayerStatus('Source failed: the source request did not answer. Check your connection, then press Try again.');
-    }else{
-      setPlayerMessage(triedSources.size?'No playable source was found for this title. Please try again later.':'No source is configured for this title.');
-      setPlayerStatus(triedSources.size?'Source failed: all configured sources were tried, but none returned a playable stream.':'Source failed: no configured source returned a playable stream.');
-    }
-    return;
-  }
-  triedSources.add(res.key);
-  mountSource(res);
-}
-/* Live TV: the server sends an already proxied channel URL. */
 async function startLive(ch){
   activeTv=null;
+  if(embedFrame){embedFrame.src='about:blank';embedFrame.style.display='none'}
+  videoEl.style.display='';
+  bottomBar.style.display='';
   playCtx={kind:'live'};
-  triedSources=new Set();
-  ++playToken;clearTimeout(failTimer);clearTimeout(idleTimer);
+  ++playToken;
+  clearTimeout(idleTimer);
   $('#playerHeading').textContent=ch.name||'Live TV';
   $('#episodeControls').classList.add('hidden');
   $('#tryNextSource').classList.add('hidden');
   wakePlayer();
-  serverUnreachable=false;
   destroyPlayback();
   mountSource({key:'live',live:true,label:ch.name||'Live TV',url:ch.url,hls:true});
 }
 async function startMovie(m){
   activeTv=null;
   playCtx={kind:'movie',id:m.id};
-  triedSources=new Set();
   $('#playerHeading').textContent=m.title||'Now playing';
   $('#episodeControls').classList.add('hidden');
-  $('#tryNextSource').classList.add('hidden');
-  wakePlayer();
-  await loadNextSource();
+  await startEmbed();
 }
 
 /* --- Own controls --- */
@@ -179,7 +217,6 @@ function togglePlay(){
   if(!videoEl.src)return;
   if(videoEl.paused)videoEl.play().catch(()=>{});else videoEl.pause();
 }
-/* Fullscreen is requested on the parent page overlay, so the iframe stays inside it. */
 function toggleFullscreen(){
   if(window.parent&&window.parent!==window&&window.parent.streamoraToggleFullscreen){
     window.parent.streamoraToggleFullscreen();return;
@@ -196,9 +233,6 @@ videoEl.addEventListener('playing',()=>{
   if(activeSource&&activeSource.live){
     setPlayerStatus(`Playing live: ${activeSource.label}.`);
     $('#tryNextSource').classList.add('hidden');
-  }else{
-    if(activeSource)setPlayerStatus(`Playing from ${activeSource.label}. If the video does not play, press Try another source.`);
-    $('#tryNextSource').classList.remove('hidden');
   }
   updatePlayBtn();wakePlayer();
 });
@@ -241,7 +275,6 @@ seekBar.addEventListener('input',()=>{
 });
 
 /* --- TV playback --- */
-let activeTv=null;
 async function fillSeasonEpisodes(seasonNumber){
   if(!activeTv)return;
   const select=$('#episodeSelect');
@@ -256,11 +289,10 @@ async function startEpisodePlayback(){
   if(!activeTv)return;
   const s=Number($('#seasonSelect').value||1),e=Number($('#episodeSelect').value||1);
   playCtx={kind:'tv',id:activeTv.id,season:s,episode:e};
-  triedSources=new Set();
   $('#playerHeading').textContent=`${activeTv.title||'Now playing'} · S${s} E${e}`;
   $('#tryNextSource').classList.add('hidden');
   wakePlayer();
-  await loadNextSource();
+  await startEmbed();
 }
 async function startTv(m){
   activeTv=m;
@@ -274,14 +306,24 @@ async function startTv(m){
 }
 $('#seasonSelect').onchange=()=>fillSeasonEpisodes(Number($('#seasonSelect').value));
 $('#playEpisodeBtn').onclick=startEpisodePlayback;
-$('#tryNextSource').onclick=loadNextSource;
+$('#tryNextSource').onclick=()=>{
+  if(playCtx&&playCtx.kind==='live')return;
+  if(embedFrame&&embedFrame.src&&embedFrame.src!=='about:blank'){
+    const src=embedFrame.src;
+    embedFrame.src='about:blank';
+    setTimeout(()=>{embedFrame.src=src;setPlayerMessage(null);setPlayerStatus('Player reloaded.')},50);
+  }else startEmbed();
+};
 
 /* --- Stop / close --- */
 function stop(){
   playToken++;
-  clearTimeout(idleTimer);clearTimeout(failTimer);
-  playCtx=null;activeSource=null;triedSources=new Set();activeTv=null;
+  clearTimeout(idleTimer);
+  playCtx=null;activeSource=null;activeTv=null;
   destroyPlayback();
+  if(embedFrame){embedFrame.src='about:blank';embedFrame.style.display='none'}
+  videoEl.style.display='';
+  bottomBar.style.display='';
   playerModal.classList.remove('idle');
   setPlayerStatus('Closed');
   setPlayerMessage(null);
@@ -294,6 +336,7 @@ $('#closePlayer').onclick=closePlayer;
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'){closePlayer();return}
   if(['INPUT','SELECT','TEXTAREA'].includes(document.activeElement?.tagName))return;
+  if(playCtx&&playCtx.kind!=='live')return;
   if(e.key===' '||e.key.toLowerCase()==='k'){e.preventDefault();togglePlay();wakePlayer()}
   else if(e.key==='ArrowLeft'){videoEl.currentTime=Math.max(0,videoEl.currentTime-10);wakePlayer()}
   else if(e.key==='ArrowRight'){videoEl.currentTime=Math.min(isFinite(videoEl.duration)?videoEl.duration:Infinity,videoEl.currentTime+10);wakePlayer()}
@@ -301,5 +344,4 @@ document.addEventListener('keydown',e=>{
   else if(e.key.toLowerCase()==='f')toggleFullscreen();
 });
 
-/* Calls from the parent page (same origin, allowed by the sandbox). */
 window.streamoraPlayer={startMovie,startTv,startLive,stop};
