@@ -24,9 +24,13 @@
       <label>Season <select id="seasonSelect"></select></label>
       <label>Episode <select id="episodeSelect"></select></label>
       <button id="playEpisodeBtn" class="nf-btn">Play episode</button>
+      <button id="prevEpisodeBtn" class="nf-btn nf-btn-ghost" type="button" title="Previous episode" aria-label="Previous episode">◀ Prev</button>
+      <button id="nextEpisodeBtn" class="nf-btn nf-btn-ghost" type="button" title="Next episode" aria-label="Next episode">Next ▶</button>
+      <label class="nf-check" title="Start the next episode when this one ends"><input type="checkbox" id="autoNext" checked> Auto next</label>
     </div>
     <div class="own-status-row">
       <small id="playerStatus" class="nf-status">Resolving an available source…</small>
+      <select id="sourceSelect" class="nf-select hidden" aria-label="Choose video source"></select>
       <button id="tryNextSource" class="nf-btn nf-btn-ghost hidden">Try another source</button>
     </div>
     <input id="seekBar" class="own-seek" type="range" min="0" max="100" step="0.1" value="0" aria-label="Seek">
@@ -38,10 +42,12 @@
       <input id="volRange" class="own-vol" type="range" min="0" max="1" step="0.05" value="1" aria-label="Volume">
       <span class="own-time"><span id="curTime">0:00</span> / <span id="durTime">0:00</span></span>
       <span class="own-spacer"></span>
+      <button id="btnSubs" class="own-btn hidden" type="button" aria-label="Load or toggle subtitles" aria-pressed="false" title="Load a subtitle file (.srt or .vtt)">CC</button>
       <button id="btnFullscreen" class="own-btn" aria-label="Fullscreen">⛶</button>
     </div>
   </div>
 </div>
+<input id="subFile" type="file" accept=".vtt,.srt,text/vtt" hidden>
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.20/dist/hls.min.js"></script>
 <script src="player.js"></script>
 </body>

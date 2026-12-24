@@ -5,7 +5,17 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#08090d">
 <title>Streamora — Movies & Shows</title>
-<link rel="icon" href="data:,">
+<meta name="description" content="Streamora — movies, TV shows, anime and live TV. Also see the ZEVRYN company page: Innovate. Build. Scale.">
+<meta property="og:title" content="Streamora — Movies & Shows">
+<meta property="og:description" content="Movies, series, anime and live TV on Streamora. Plus the ZEVRYN company page.">
+<meta property="og:type" content="website">
+<link rel="icon" type="image/png" href="zevryn-zn-favicon-transparent.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Streamora">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -25,7 +35,8 @@
         <input id="search" placeholder="Search titles..." autocomplete="off" aria-label="Search titles">
         <button type="submit" aria-label="Search">⌕</button>
       </form>
-      <button class="avatar" title="Profile">G</button>
+      <button class="avatar sync-btn" id="syncBtn" title="Sync across devices" aria-label="Sync watchlist and progress across devices">☁</button>
+      <button class="avatar" id="brandBtn" title="About ZEVRYN" aria-label="Open the ZEVRYN About page"><img src="zevryn-zn-favicon-transparent.png" alt=""></button>
     </div>
   </header>
 </div>
@@ -45,7 +56,7 @@
   </section>
   <section class="content">
     <div class="section-head">
-      <div><span class="eyebrow">YOUR NEXT FAVORITE</span><h2 id="pageTitle">Trending this week</h2></div>
+      <div><span class="eyebrow">YOUR NEXT FAVORITE</span><h2 id="pageTitle">Trending today</h2></div>
       <div class="filters">
         <select id="genre"><option value="">All genres</option></select>
         <select id="sort">
@@ -76,7 +87,238 @@
     <div class="hero-actions">
       <button class="primary" id="detailPlay">▶ Watch now</button>
       <button class="secondary" id="detailSave">＋ My List</button>
+      <button class="secondary" id="detailShare">↗ Share</button>
     </div>
+  </div>
+</section>
+<!-- ZEVRYN About page: a full-screen brand view inside the same app. -->
+<section id="brandPage" class="brand-page hidden" role="dialog" aria-modal="true" aria-label="About ZEVRYN">
+  <header class="zp-head">
+    <a class="zp-logo" href="#zp-overview" data-zp-link="zp-overview" aria-label="ZEVRYN — back to top"><img class="zp-mainlogo" src="zevryn-main-logo-transparent.png" alt="ZEVRYN — Innovate. Build. Scale."></a>
+    <nav class="zp-nav" aria-label="ZEVRYN sections">
+      <a href="#zp-overview" data-zp-link="zp-overview">Overview</a>
+      <a href="#zp-about" data-zp-link="zp-about">About</a>
+      <a href="#zp-what" data-zp-link="zp-what">What We Do</a>
+      <a href="#zp-mission" data-zp-link="zp-mission">Mission &amp; Vision</a>
+      <a href="#zp-values" data-zp-link="zp-values">Values</a>
+      <a href="#zp-founder" data-zp-link="zp-founder">Founder</a>
+      <a href="#zp-contact" data-zp-link="zp-contact">Contact</a>
+      <a class="zp-nav-cta" href="#zp-contact" data-zp-link="zp-contact">Get in touch</a>
+    </nav>
+    <button class="zp-close" id="brandClose" type="button" title="Back to Streamora" aria-label="Close ZEVRYN page and return to Streamora">✕</button>
+  </header>
+
+  <div class="zp-hero" id="zp-overview">
+    <div class="zp-glow zp-glow-a" aria-hidden="true"></div>
+    <div class="zp-glow zp-glow-b" aria-hidden="true"></div>
+    <div class="zp-grid" aria-hidden="true"></div>
+    <div class="zp-hero-inner">
+      <span class="zp-logo-big"><img class="zp-mainlogo" src="zevryn-main-logo-transparent.png" alt="ZEVRYN — Innovate. Build. Scale."></span>
+      <span class="zp-eyebrow">Innovate. Build. Scale.</span>
+      <h1>Building Technology for a Smarter, More Connected Future.</h1>
+      <p>ZEVRYN is a technology company focused on creating innovative SaaS platforms, digital products, and networking solutions that help shape the future of the digital world.</p>
+      <div class="zp-actions">
+        <a class="zp-btn" href="#zp-what" data-zp-link="zp-what">What We Do</a>
+        <a class="zp-btn zp-btn-ghost" href="#zp-contact" data-zp-link="zp-contact">Contact ZEVRYN</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="zp-main">
+    <section class="zp-sec zp-reveal" id="zp-about">
+      <span class="zp-eyebrow">About ZEVRYN</span>
+      <h2>More Than Technology. A Vision for the Future.</h2>
+      <p>ZEVRYN is an independent technology company founded with a vision to explore new possibilities in the digital world. We work across multiple areas of technology, including Software as a Service (SaaS), digital product development, online platforms, and networking solutions.</p>
+      <p>Our focus is on identifying opportunities, transforming ideas into practical digital products, and building technology that can evolve with changing needs. We are passionate about innovation, experimentation, and creating solutions that bring value to individuals, businesses, and digital communities.</p>
+      <p>At ZEVRYN, we don't just think about what technology can do today. We think about what it could make possible tomorrow.</p>
+    </section>
+
+    <section class="zp-sec zp-reveal" id="zp-what">
+      <span class="zp-eyebrow">What We Do</span>
+      <h2>Four areas. One focus: useful technology.</h2>
+      <div class="zp-cards">
+        <article class="zp-card">
+          <span class="zp-num">01</span>
+          <h3>SaaS Development</h3>
+          <p>We build and explore Software as a Service solutions designed to simplify workflows, improve productivity, and make powerful digital tools more accessible.</p>
+          <ul>
+            <li>Cloud-based software platforms</li>
+            <li>Business management solutions</li>
+            <li>Productivity and automation tools</li>
+            <li>Subscription-based digital services</li>
+            <li>Web-based software ecosystems</li>
+          </ul>
+        </article>
+        <article class="zp-card">
+          <span class="zp-num">02</span>
+          <h3>Digital Product Development</h3>
+          <p>We transform ideas into digital experiences, platforms, and products.</p>
+          <ul>
+            <li>Web applications</li>
+            <li>Mobile applications</li>
+            <li>Digital platforms and ecosystems</li>
+            <li>AI-powered digital products</li>
+            <li>Innovative online services</li>
+          </ul>
+        </article>
+        <article class="zp-card">
+          <span class="zp-num">03</span>
+          <h3>Networking &amp; Connectivity</h3>
+          <p>We explore networking technologies and connected digital environments that enable people, systems, and platforms to communicate more efficiently.</p>
+          <ul>
+            <li>Digital networking solutions</li>
+            <li>Connected platforms</li>
+            <li>Online communities and ecosystems</li>
+            <li>Network-based services</li>
+            <li>Technology-driven connectivity</li>
+          </ul>
+        </article>
+        <article class="zp-card">
+          <span class="zp-num">04</span>
+          <h3>Innovation &amp; Research</h3>
+          <p>Innovation is at the heart of ZEVRYN. We continuously explore emerging technologies, new ideas, and opportunities to develop solutions that may shape the next generation of digital products.</p>
+          <ul>
+            <li>Artificial Intelligence</li>
+            <li>Automation</li>
+            <li>Emerging digital technologies</li>
+            <li>Next-generation software</li>
+            <li>Scalable technology architectures</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <section class="zp-sec zp-reveal" id="zp-mission">
+      <span class="zp-eyebrow">Mission &amp; Vision</span>
+      <div class="zp-panels">
+        <article class="zp-panel">
+          <h3>Our Mission</h3>
+          <h4>Making Technology More Useful, Accessible, and Powerful.</h4>
+          <p>Our mission is to develop innovative digital products and technology solutions that simplify everyday challenges, create opportunities, and contribute to a more connected digital world. We aim to combine creativity, engineering, and practical thinking to turn promising ideas into useful technology.</p>
+        </article>
+        <article class="zp-panel zp-panel-alt">
+          <h3>Our Vision</h3>
+          <h4>Building What Comes Next.</h4>
+          <p>Our vision is to grow into a globally recognized technology company known for innovation, meaningful digital products, and forward-thinking solutions. We aspire to build a diverse technology ecosystem that connects people, businesses, and digital services while continuously exploring new possibilities.</p>
+          <p>We believe the future belongs to those who are willing to imagine it, build it, and improve it.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="zp-sec zp-reveal" id="zp-values">
+      <span class="zp-eyebrow">Core Values</span>
+      <h2>What we stand for.</h2>
+      <div class="zp-values">
+        <article class="zp-value"><h3>Innovation First</h3><p>We believe progress begins with curiosity, creativity, and the courage to explore new ideas.</p></article>
+        <article class="zp-value"><h3>Think Beyond Limits</h3><p>We challenge conventional thinking and look for better ways to solve problems.</p></article>
+        <article class="zp-value"><h3>Build with Purpose</h3><p>Every product and solution should have a clear purpose and deliver meaningful value.</p></article>
+        <article class="zp-value"><h3>Quality Matters</h3><p>We value thoughtful design, reliable engineering, and continuous improvement.</p></article>
+        <article class="zp-value"><h3>Adapt and Evolve</h3><p>Technology never stands still. Neither should we.</p></article>
+        <article class="zp-value"><h3>Think Long-Term</h3><p>We believe in building solutions with sustainability, scalability, and future growth in mind.</p></article>
+      </div>
+    </section>
+
+    <section class="zp-sec zp-reveal" id="zp-think">
+      <span class="zp-eyebrow">How We Think</span>
+      <h2>Ideas Are Only the Beginning.</h2>
+      <p>Our approach follows a simple philosophy:</p>
+      <ol class="zp-steps">
+        <li>Discover</li><li>Innovate</li><li>Design</li><li>Build</li><li>Improve</li><li>Scale</li>
+      </ol>
+      <p>We explore possibilities, develop concepts, build practical solutions, and continuously look for ways to make them better. We believe great technology is built through experimentation, learning, persistence, and continuous innovation.</p>
+    </section>
+
+    <section class="zp-sec zp-reveal" id="zp-philosophy">
+      <span class="zp-eyebrow">Our Technology Philosophy</span>
+      <h2>Technology should empower people.</h2>
+      <p>We believe technology should empower people, simplify complex processes, and open doors to new possibilities.</p>
+      <div class="zp-pillars">
+        <article><h3>Innovate</h3><p>Explore new ideas and discover better possibilities.</p></article>
+        <article><h3>Build</h3><p>Transform ideas into practical digital products and solutions.</p></article>
+        <article><h3>Scale</h3><p>Create technology with the potential to grow, evolve, and reach more people.</p></article>
+      </div>
+    </section>
+
+    <section class="zp-sec zp-reveal" id="zp-founder">
+      <span class="zp-eyebrow">The Founder</span>
+      <div class="zp-founder">
+        <div class="zp-founder-badge" aria-hidden="true">JS</div>
+        <div>
+          <h2>A Vision Driven by Innovation.</h2>
+          <p class="zp-founder-name">Jewson Sarker — Founder &amp; Owner, ZEVRYN</p>
+          <p>ZEVRYN was founded by Jewson Sarker with an ambition to explore technology, create innovative digital products, and build solutions for the future.</p>
+          <p>Driven by an interest in software, digital innovation, and networking technologies, he aims to establish ZEVRYN as a growing technology brand with a strong focus on creativity, development, and long-term possibilities.</p>
+          <p>His vision is to transform ideas into meaningful digital experiences and build a company that continuously explores what technology can achieve.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="zp-sec zp-reveal" id="zp-location">
+      <span class="zp-eyebrow">Our Location</span>
+      <h2>Proudly Based in Bangladesh. Thinking Globally.</h2>
+      <p>ZEVRYN is based in <strong>Tongi, Gazipur, Bangladesh</strong>. While our roots are in Bangladesh, our vision extends beyond geographical boundaries. We believe great technology can be created anywhere and make an impact everywhere.</p>
+    </section>
+
+    <section class="zp-sec zp-reveal" id="zp-ahead">
+      <span class="zp-eyebrow">Looking Ahead</span>
+      <h2>The Future Is Something We Build.</h2>
+      <p>Technology is constantly changing, creating new opportunities and challenges. At ZEVRYN, we see this change as an opportunity to learn, experiment, and create.</p>
+      <p>Our journey is about exploring new industries, developing innovative digital products, and building technology that can grow with the future.</p>
+      <p class="zp-quote">We are just getting started. The possibilities are limitless.</p>
+    </section>
+
+    <section class="zp-sec zp-contact zp-reveal" id="zp-contact">
+      <span class="zp-eyebrow">Connect With ZEVRYN</span>
+      <h2>Let's Build Something That Matters.</h2>
+      <p>Have an idea, a business inquiry, a collaboration opportunity, or simply want to connect with us? We would love to hear from you.</p>
+      <ul class="zp-facts">
+        <li><span>Company</span><strong>ZEVRYN</strong></li>
+        <li><span>Founder &amp; Owner</span><strong>Jewson Sarker</strong></li>
+        <li><span>Location</span><strong>Tongi, Gazipur, Bangladesh</strong></li>
+      </ul>
+      <div class="zp-actions">
+        <a class="zp-btn" href="https://wa.me/8801581872436" target="_blank" rel="noopener noreferrer" aria-label="Chat with ZEVRYN on WhatsApp at +8801581872436">WhatsApp +8801581872436</a>
+        <a class="zp-btn zp-btn-ghost" href="https://facebook.com/jesonsc" target="_blank" rel="noopener noreferrer" aria-label="Open ZEVRYN on Facebook (facebook.com/jesonsc)">Facebook</a>
+      </div>
+    </section>
+  </div>
+
+  <footer class="zp-foot">
+    <div class="zp-foot-top">
+      <a class="zp-logo" href="#zp-overview" data-zp-link="zp-overview" aria-label="ZEVRYN — back to top"><img class="zp-mainlogo" src="zevryn-main-logo-transparent.png" alt="ZEVRYN — Innovate. Build. Scale."></a>
+      <p class="zp-tag">ZEVRYN — Innovate. Build. Scale.</p>
+    </div>
+    <nav class="zp-foot-nav" aria-label="Footer navigation">
+      <a href="#zp-overview" data-zp-link="zp-overview">Overview</a>
+      <a href="#zp-what" data-zp-link="zp-what">What We Do</a>
+      <a href="#zp-values" data-zp-link="zp-values">Values</a>
+      <a href="#zp-founder" data-zp-link="zp-founder">Founder</a>
+      <a href="#zp-contact" data-zp-link="zp-contact">Contact</a>
+    </nav>
+    <div class="zp-foot-bottom">
+      <span>Tongi, Gazipur, Bangladesh</span>
+      <span class="zp-foot-links">
+        <a href="https://facebook.com/jesonsc" target="_blank" rel="noopener noreferrer">Facebook</a>
+        <a href="https://wa.me/8801581872436" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+      </span>
+    </div>
+  </footer>
+</section>
+<!-- Sync panel: move watchlist, interests and Continue Watching across devices. -->
+<section id="syncPanel" class="sync-panel hidden" role="dialog" aria-modal="true" aria-label="Sync across devices">
+  <div class="sync-box">
+    <button class="sync-close" id="syncClose" type="button" aria-label="Close sync panel">✕</button>
+    <span class="eyebrow">ZEVRYN CLOUD</span>
+    <h2>Sync across devices</h2>
+    <p>Use the same private code on your phone and computer. Your watchlist, interests and Continue Watching list move with you.</p>
+    <label class="sync-field">Sync code
+      <input id="syncCode" type="text" autocomplete="off" spellcheck="false" minlength="8" maxlength="64" placeholder="For example: my-secret-code-1">
+    </label>
+    <div class="hero-actions">
+      <button class="primary" id="syncUpload" type="button">Upload this device</button>
+      <button class="secondary" id="syncDownload" type="button">Download to this device</button>
+    </div>
+    <small id="syncMsg" class="sync-msg" role="status"></small>
   </div>
 </section>
 <!-- Player runs in a sandboxed iframe. No allow-popups / allow-top-navigation:
