@@ -507,6 +507,39 @@ function json(status, obj) {
   return new Response(JSON.stringify(obj), { status, headers });
 }
 
+/* --- Cross-device sync ---
+   Needs a KV namespace bound as SYNC (see README). The user's private sync
+   code is hashed before it becomes a key, so the raw code is never stored. */
+async function sha256Hex(text) {
+  const buf = await crypto.subtle.digest('SHA-256', encoder.encode(text));
+  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+async function handleSync(request, urlObj, env) {
+  const kv = env && env.SYNC;
+  if (!kv) return json(503, { ok: false, error: 'Sync is not set up on this server yet.' });
+  const valid = c => /^[A-Za-z0-9_-]{8,64}$/.test(c);
+  if (request.method === 'GET') {
+    const code = String(urlObj.searchParams.get('code') || '').trim();
+    if (!valid(code)) return json(400, { ok: false, error: 'Use a code of 8 to 64 letters, numbers, - or _.' });
+    const raw = await kv.get('sync:' + await sha256Hex(code));
+    if (!raw) return json(404, { ok: false, error: 'No saved data for this code.' });
+    return new Response(raw, {
+      status: 200,
+      headers: { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' }
+    });
+  }
+  if (request.method !== 'POST') return json(405, { ok: false, error: 'method not allowed' });
+  let body;
+  try { body = await request.json(); } catch { return json(400, { ok: false, error: 'bad json' }); }
+  const code = String((body && body.code) || '').trim();
+  if (!valid(code)) return json(400, { ok: false, error: 'Use a code of 8 to 64 letters, numbers, - or _.' });
+  if (!body.data || typeof body.data !== 'object' || Array.isArray(body.data)) return json(400, { ok: false, error: 'bad data' });
+  const payload = JSON.stringify({ data: body.data, updatedAt: Date.now() });
+  if (payload.length > 200000) return json(413, { ok: false, error: 'Data is too large.' });
+  await kv.put('sync:' + await sha256Hex(code), payload);
+  return json(200, { ok: true, updatedAt: Date.now() });
+}
+
 export default {
   async fetch(request, env) {
     const urlObj = new URL(request.url);
@@ -522,6 +555,7 @@ export default {
       if (pathname === '/api/live') return await handleLive();
       if (pathname === '/api/proxy') return await handleProxy(request, urlObj);
       if (pathname === '/api/health') return json(200, { ok: true, sources: SOURCES });
+      if (pathname === '/api/sync') return await handleSync(request, urlObj, env);
       if (pathname.startsWith('/api/')) return json(404, { ok: false, error: 'not found' });
       /* Static files (security headers come from public/_headers). */
       return await env.ASSETS.fetch(request);

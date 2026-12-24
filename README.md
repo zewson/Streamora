@@ -32,6 +32,26 @@ npx wrangler deploy -c wrangler.popup.jsonc  # publish the popup Worker
 Wrangler needs Cloudflare credentials: `CLOUDFLARE_API_TOKEN` in the environment (or Freebuff
 project secrets), or `npx wrangler login` once.
 
+`npm run deploy` runs `scripts/deploy.sh`. It checks the JS files and confirms the root copies
+match `public/`, then runs `wrangler deploy`.
+
+### Sync across devices (optional)
+
+The Sync button (cloud icon next to the avatar) needs a KV namespace on the main Worker:
+
+1. Create one: `npx wrangler kv namespace create SYNC`
+2. Add the returned id to `wrangler.jsonc`:
+
+   ```jsonc
+   "kv_namespaces": [{ "binding": "SYNC", "id": "<your namespace id>" }]
+   ```
+
+3. Deploy again.
+
+Without this binding, `/api/sync` answers `503 Sync is not set up on this server yet.` and the
+rest of the app works as before. The sync code is private: keep it long and do not share it. It is
+hashed (SHA-256) before it is used as a storage key.
+
 ## Worker notes
 
 - Static files come from `./public` through the `ASSETS` binding. Security headers
@@ -111,6 +131,15 @@ npx wrangler deploy -c wrangler.popup.jsonc           # deploy (needs Cloudflare
 - Details overlay, watchlist stored locally
 - Fullscreen Netflix-style player with auto-hiding top and bottom bars
 - Responsive layout
+- Player tries several embed sources, skips dead ones, and lets you switch source or move to the
+  previous/next episode (#1 and #6)
+- Continue Watching row; a TV title resumes its last season and episode (#2)
+- Sync across devices through the Worker `/api/sync` route (#3)
+- Installable PWA: manifest, icons and an offline app shell service worker (#4)
+- Shareable deep links per title (`?id=...&type=movie|tv`) with a Share button (#5)
+- Responsive poster images, smaller icons and a 10-minute API response cache (#7)
+- "See all" button on each home row opens a full endless grid (#8)
+- Download zip and test screenshots are ignored by git (`.gitignore`); rebuild the zip after changes
 
 ## Configuration
 
