@@ -321,10 +321,10 @@
     <small id="syncMsg" class="sync-msg" role="status"></small>
   </div>
 </section>
-<!-- Player runs in a sandboxed iframe. No allow-popups / allow-top-navigation:
-     no player button can open a popup tab or move this page. -->
+<!-- Player iframe sandbox: no allow-popups and no allow-top-navigation, so no
+     player button can open a popup tab or move this page. -->
 <div id="playerModal" class="player-modal player-host hidden" role="dialog" aria-modal="true" aria-label="Video player">
-  <iframe id="playerFrame" class="player-embed" title="Streamora video player" src="player.html" sandbox="allow-scripts allow-same-origin allow-presentation" allow="autoplay; fullscreen" allowfullscreen referrerpolicy="no-referrer"></iframe>
+  <iframe id="playerFrame" class="player-embed" title="Streamora video player" src="player.html" sandbox="allow-scripts allow-same-origin allow-forms allow-downloads allow-presentation" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
 </div>
 <script src="app.js"></script>
 </body>
